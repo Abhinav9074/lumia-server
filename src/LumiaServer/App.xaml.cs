@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -9,6 +10,7 @@ using Windows.Devices.Power;
 using Windows.Networking;
 using Windows.Networking.Connectivity;
 using Windows.Networking.Sockets;
+using Windows.Storage;
 using Windows.Storage.Streams;
 using Windows.System.Display;
 using Windows.UI.Xaml;
@@ -24,6 +26,8 @@ namespace LumiaServer
         private DisplayRequest display;
         private TextBlock status;
         private int requests;
+        // Only files loaded here can be served, so a request can never reach other paths.
+        private readonly Dictionary<string, byte[]> site = new Dictionary<string, byte[]>(StringComparer.Ordinal);
 
         public App()
         {
@@ -48,11 +52,12 @@ namespace LumiaServer
 
             try
             {
+                await LoadSite();
                 listener = new StreamSocketListener();
                 listener.ConnectionReceived += OnConnection;
                 await listener.BindServiceNameAsync(Port);
-                status.Text = "Server running\n\nOpen on your Mac:\nhttp://" + LocalAddress() + ":" + Port
-                    + "\n\nKeep this app open.";
+                status.Text = "Server running\n\nOpen on your Mac:\nhttp://" + LocalAddress() + ":" + Port + "/portfolio/"
+                    + "\n\nStatus page: /\n\nKeep this app open.";
             }
             catch (Exception error)
             {
@@ -74,10 +79,39 @@ namespace LumiaServer
                 using (var socket = args.Socket)
                 using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10)))
                 {
-                    await ReadHeaders(socket.InputStream, timeout.Token);
-                    var body = Encoding.UTF8.GetBytes(Page(Interlocked.Increment(ref requests)));
+                    var request = await ReadHeaders(socket.InputStream, timeout.Token);
+                    var parts = request.Split(new[] { ' ', '\r' }, 3);
+                    var path = parts.Length > 1 ? parts[1].Split('?')[0] : "/";
+                    var count = Interlocked.Increment(ref requests);
+
+                    var code = "200 OK";
+                    var type = "text/html; charset=utf-8";
+                    var extra = "";
+                    byte[] body;
+                    if (path == "/")
+                    {
+                        body = Encoding.UTF8.GetBytes(Page(count));
+                    }
+                    else if (path == "/portfolio")
+                    {
+                        // The trailing slash makes the page's relative links resolve.
+                        code = "301 Moved Permanently";
+                        extra = "Location: /portfolio/\r\n";
+                        body = new byte[0];
+                    }
+                    else if (path.StartsWith("/portfolio/", StringComparison.Ordinal)
+                        && site.TryGetValue(FileName(path), out body))
+                    {
+                        type = ContentType(FileName(path));
+                    }
+                    else
+                    {
+                        code = "404 Not Found";
+                        body = Encoding.UTF8.GetBytes("Not found");
+                    }
+
                     var head = Encoding.ASCII.GetBytes(
-                        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n"
+                        "HTTP/1.1 " + code + "\r\nContent-Type: " + type + "\r\n" + extra
                         + "Content-Length: " + body.Length + "\r\nConnection: close\r\n\r\n");
                     await socket.OutputStream.WriteAsync(head.AsBuffer());
                     await socket.OutputStream.WriteAsync(body.AsBuffer());
@@ -90,7 +124,7 @@ namespace LumiaServer
             }
         }
 
-        private static async Task ReadHeaders(IInputStream input, CancellationToken token)
+        private static async Task<string> ReadHeaders(IInputStream input, CancellationToken token)
         {
             var received = new StringBuilder();
             var buffer = new Windows.Storage.Streams.Buffer(1024);
@@ -100,6 +134,31 @@ namespace LumiaServer
                 if (read.Length == 0) break;
                 received.Append(Encoding.ASCII.GetString(read.ToArray()));
             }
+            return received.ToString();
+        }
+
+        private async Task LoadSite()
+        {
+            var folder = await Windows.ApplicationModel.Package.Current.InstalledLocation.GetFolderAsync("Site");
+            foreach (var file in await folder.GetFilesAsync())
+            {
+                site[file.Name] = (await FileIO.ReadBufferAsync(file)).ToArray();
+            }
+        }
+
+        private static string FileName(string path)
+        {
+            var name = path.Substring("/portfolio/".Length);
+            return name.Length == 0 ? "index.html" : name;
+        }
+
+        private static string ContentType(string name)
+        {
+            if (name.EndsWith(".html")) return "text/html; charset=utf-8";
+            if (name.EndsWith(".css")) return "text/css; charset=utf-8";
+            if (name.EndsWith(".js")) return "text/javascript; charset=utf-8";
+            if (name.EndsWith(".woff2")) return "font/woff2";
+            return "text/plain; charset=utf-8";
         }
 
         private string Page(int count)

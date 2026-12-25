@@ -27,6 +27,7 @@
     </Compile>
     <AppxManifest Include="Package.appxmanifest" />
     <Content Include="Assets\*.png" />
+    <Content Include="Site\*" />
     <PackageReference Include="Microsoft.NETCore.UniversalWindowsPlatform" Version="6.2.14" />
   </ItemGroup>
   <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\Microsoft.Windows.UI.Xaml.CSharp.targets" />
