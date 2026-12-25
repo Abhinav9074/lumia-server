@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Abhinav P · Full Stack Mobile Developer</title><meta name="description" content="Explore Abhinav P’s Flutter, web and connected audio projects, career and skills in a playable pixel landscape."><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><button class="brand" data-go="0" aria-label="Home"><svg width="43" height="34" viewBox="0 0 22 17"><path fill="#5fce91" stroke="currentColor" stroke-width="1.5" d="M2 5h2V3h14v2h2v4h1v6h-4l-3-3H8l-3 3H1V9h1z"/><path stroke="currentColor" stroke-width="2" d="M4 8h6M7 5v6m6-2h2m1-3h2"/></svg>AP</button><nav></nav><button id="sound" aria-label="Toggle sound" aria-pressed="false"></button><button class="yellow" data-go="5">Contact me ↗</button></header>
+<main><canvas id="world" aria-hidden="true"></canvas>
+<section id="intro"><strong><i></i> Open to work</strong><h1>Abhinav P<span>.</span></h1><h2>Full Stack Mobile Developer</h2><p>I build mobile apps and the services behind them, from job search to connected audio.</p><div><button class="yellow" data-go="1">▶ &nbsp;Start exploring</button> <button class="cream" data-go="2">View projects</button></div><aside>← → Walk &nbsp; · &nbsp; Space to jump &nbsp; · &nbsp; Tap a masked visitor!</aside><button class="arcade" data-run>⚡ Play Bug Dash</button></section>
+<button id="player" aria-label="Jump"><b>PLAYER 1</b><canvas width="22" height="30" id="sprite"></canvas></button>
+<div id="hud" hidden><strong id="score"></strong><button id="jump">↑ Jump</button><button id="resume">Continue →</button></div>
+<button id="guest" aria-label="Catch the masked visitor"><span></span><canvas width="24" height="26"></canvas></button>
+<div id="dash" hidden><strong id="dashScore" aria-live="polite"></strong><button id="quit">Exit game ×</button><p id="tip"></p><button id="hazard" aria-label="Jump over the bug">🐛</button><button id="duck" hidden>Duck</button><button id="bounce">↑ Jump</button></div>
+<article hidden><button id="close" aria-label="Close mission">×</button><div id="content"></div></article></main>
+<footer><button id="prev" aria-label="Previous stop">←</button><div id="trail"></div><button id="next" aria-label="Next stop">→</button></footer>
+<script src="art.js"></script><script src="app.js"></script><script src="arcade.js"></script></body></html>

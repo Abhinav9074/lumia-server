@@ -1,0 +1,20 @@
+name: Build ARM32 app
+on:
+  workflow_dispatch:
+  push:
+    paths: ['src/**', 'tools/**', '.github/workflows/build.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./tools/build.ps1
+        shell: powershell
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LumiaServer-ARM32
+          path: sideload
+          if-no-files-found: error
