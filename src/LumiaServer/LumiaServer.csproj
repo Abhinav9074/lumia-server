@@ -22,6 +22,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ApplicationDefinition Include="App.xaml" />
+    <Compile Include="ServerCore.cs" />
+    <Compile Include="AdminPage.cs" />
     <Compile Include="App.xaml.cs">
       <DependentUpon>App.xaml</DependentUpon>
     </Compile>
