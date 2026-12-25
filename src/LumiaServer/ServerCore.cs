@@ -25,7 +25,7 @@ namespace LumiaServer
         private readonly Func<string> status;
         private readonly object gate = new object();
         private readonly Dictionary<string, DateTime> sessions = new Dictionary<string, DateTime>();
-        private int failures, active;
+        private int failures, publicActive, adminActive;
         private DateTime lockedUntil;
 
         public ServerCore(string dataFolder, string bundledFolder, Func<string> statusText)
@@ -74,7 +74,9 @@ namespace LumiaServer
 
         public async Task Handle(Stream input, Stream output, bool admin)
         {
-            if (Interlocked.Increment(ref active) > 16) { Interlocked.Decrement(ref active); return; }
+            // Separate limits, so that heavy public traffic cannot lock the owner out.
+            if (admin) { if (Interlocked.Increment(ref adminActive) > 8) { Interlocked.Decrement(ref adminActive); return; } }
+            else if (Interlocked.Increment(ref publicActive) > 16) { Interlocked.Decrement(ref publicActive); return; }
             try
             {
                 var request = await ReadRequest(input);
@@ -87,7 +89,11 @@ namespace LumiaServer
             {
                 // A bad or dropped client must not stop the server.
             }
-            finally { Interlocked.Decrement(ref active); }
+            finally
+            {
+                if (admin) Interlocked.Decrement(ref adminActive);
+                else Interlocked.Decrement(ref publicActive);
+            }
         }
 
         private static async Task<int> Read(Stream input, byte[] buffer, int count)
