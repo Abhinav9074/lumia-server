@@ -3,7 +3,7 @@
   xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   IgnorableNamespaces="mp uap">
-  <Identity Name="LumiaServer" Publisher="CN=LumiaServer Development" Version="0.4.0.0" />
+  <Identity Name="LumiaServer" Publisher="CN=LumiaServer Development" Version="0.5.0.0" />
   <mp:PhoneIdentity PhoneProductId="6d2f1b8e-3c4a-4e57-9a0b-1f7c2d9e8a41" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
   <Properties>
     <DisplayName>Lumia Server</DisplayName>
@@ -21,6 +21,7 @@
     </Application>
   </Applications>
   <Capabilities>
+    <Capability Name="internetClient" />
     <Capability Name="internetClientServer" />
     <Capability Name="privateNetworkClientServer" />
   </Capabilities>

@@ -96,6 +96,62 @@ namespace LumiaServer
             }
         }
 
+        private const int MaxRelayed = 8 * 1024 * 1024;
+
+        // A request from the internet relay: "number\nMETHOD\npath". It only ever reaches the
+        // public pages. The reply is the 4-byte number followed by an HTTP response.
+        public async Task<byte[]> Relay(string message)
+        {
+            var parts = message.Split(new[] { '\n' }, 3);
+            uint id;
+            if (parts.Length != 3 || !uint.TryParse(parts[0], out id) || !parts[2].StartsWith("/")) return null;
+            var target = parts[2].Split(new[] { '?' }, 2);
+            var request = new Request { Method = parts[1], Path = target[0] };
+            using (var reply = new LimitedStream(MaxRelayed))
+            {
+                reply.Write(new[] { (byte)(id >> 24), (byte)(id >> 16), (byte)(id >> 8), (byte)id }, 0, 4);
+                try { await Public(request, reply); }
+                catch (Exception)
+                {
+                    reply.SetLength(4);
+                    reply.Position = 4;
+                    await Text(reply, reply.Full ? "413 Payload Too Large" : "500 Internal Server Error",
+                        reply.Full ? "File too large to serve over the internet" : "Error");
+                }
+                return reply.ToArray();
+            }
+        }
+
+        private sealed class LimitedStream : MemoryStream
+        {
+            private readonly int limit;
+            public bool Full;
+            public LimitedStream(int limit) { this.limit = limit; }
+            private void Check(int count)
+            {
+                Full = Position + count > limit;
+                if (Full) throw new IOException("Too large");
+            }
+            public override void Write(byte[] buffer, int offset, int count) { Check(count); base.Write(buffer, offset, count); }
+            public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken token)
+            {
+                Write(buffer, offset, count);
+                return Task.CompletedTask;
+            }
+        }
+
+        // Shared secret for the relay, kept beside (not inside) the downloadable data folder.
+        public string RelayKey()
+        {
+            var file = data + ".relaykey";
+            if (!File.Exists(file))
+            {
+                const string letters = "abcdefghjkmnpqrstuvwxyz23456789";
+                File.WriteAllText(file, new string(RandomBytes(28).Select(b => letters[b % letters.Length]).ToArray()));
+            }
+            return File.ReadAllText(file);
+        }
+
         private static async Task<int> Read(Stream input, byte[] buffer, int count)
         {
             var read = input.ReadAsync(buffer, 0, count);
